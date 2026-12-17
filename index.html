@@ -1,0 +1,2025 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Reconcile" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icon-192.png" type="image/png" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; script-src 'sha256-XklwXTsj2K33P92M0dFLP2f1uubPqo7Hb3ahlq75pao='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none';"
+  />
+  <title>Smart Identity Reconciliation Studio (Local-First)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #111827;
+      --panel-2: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+      --info: #a78bfa;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 20px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand h1 { font-size: 1.05rem; margin: 0; }
+    .badge {
+      font-size: 0.72rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid #14532d;
+      background: rgba(34, 197, 94, 0.14);
+      color: #86efac;
+      font-weight: 600;
+    }
+
+    .header-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    button, select, input[type="text"], input[type="number"], textarea {
+      font-family: inherit;
+      font-size: 0.86rem;
+      color: var(--text);
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 10px;
+    }
+
+    button {
+      cursor: pointer;
+      font-weight: 600;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    button:hover { background: #273549; border-color: #475569; }
+    button.primary { background: #0284c7; border-color: #0ea5e9; color: #fff; }
+    button.primary:hover { background: #0369a1; }
+    button.danger { background: rgba(239, 68, 68, 0.16); border-color: #991b1b; color: #fca5a5; }
+    button.danger:hover { background: rgba(239, 68, 68, 0.28); }
+    button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+
+    main { max-width: 1500px; margin: 0 auto; padding: 18px 20px 48px; }
+    @media (max-width: 600px) { main { padding: 12px 10px 32px; } header { padding: 10px 12px; position: static; } .table-wrap { max-height: 70vh; } }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr)); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 12px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; margin: 14px 0; }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+    .card h2, .card h3 { margin: 0 0 10px; font-size: 0.95rem; }
+    .hint { color: var(--muted); font-size: 0.78rem; }
+
+    label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; }
+    .field { margin-bottom: 10px; }
+
+    textarea {
+      width: 100%;
+      min-height: 118px;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      resize: vertical;
+    }
+
+    .kpi {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .kpi .label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi .val { font-size: 1.15rem; font-weight: 700; margin-top: 2px; font-family: var(--mono); }
+    .kpi .sub { font-size: 0.74rem; color: var(--muted); margin-top: 2px; font-family: var(--mono); }
+
+    .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 10px; }
+    .tab { padding: 6px 12px; border-radius: 6px; background: var(--panel); border: 1px solid var(--border); font-size: 0.82rem; }
+    .tab.active { background: #0284c7; border-color: #38bdf8; color: #fff; }
+
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .toolbar-left, .toolbar-right { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    .table-wrap {
+      overflow: auto;
+      max-height: 460px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #0b1220;
+    }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+    th, td {
+      padding: 8px 10px;
+      border-bottom: 1px solid #1e293b;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      position: sticky;
+      top: 0;
+      background: var(--panel-2);
+      z-index: 5;
+      font-size: 0.75rem;
+      color: #e2e8f0;
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      font-family: var(--mono);
+    }
+    .p-EXACT { background: rgba(34, 197, 94, 0.16); color: #86efac; border: 1px solid #166534; }
+    .p-PARTIAL_REF { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; border: 1px solid #0369a1; }
+    .p-TOLERANCE { background: rgba(167, 139, 250, 0.16); color: #ddd6fe; border: 1px solid #5b21b6; }
+    .p-AMBIGUOUS { background: rgba(245, 158, 11, 0.18); color: #fcd34d; border: 1px solid #92400e; }
+    .p-MISMATCH { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border: 1px solid #991b1b; }
+    .p-UNMATCHED_A, .p-UNMATCHED_B { background: rgba(148, 163, 184, 0.15); color: #cbd5e1; border: 1px solid #475569; }
+
+    .mono { font-family: var(--mono); font-size: 0.76rem; }
+    .reason { color: #cbd5e1; font-size: 0.74rem; }
+    .tokens { color: #93c5fd; font-family: var(--mono); font-size: 0.7rem; }
+
+    .status-bar {
+      margin-top: 8px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .status-bar.stale { color: #fcd34d; }
+    .truncated-note { padding: 8px 10px; color: #fcd34d; font-size: 0.78rem; }
+    .shell{display:grid;grid-template-columns:190px minmax(0,1fr);max-width:1700px;margin:0 auto}
+    .shell main{max-width:none;margin:0}
+    .side{position:sticky;top:64px;align-self:start;padding:18px 0 18px 16px;display:flex;flex-direction:column;gap:6px}
+    .side button{text-align:left;display:flex;justify-content:space-between;align-items:center;gap:8px}
+    .side .count{font-family:var(--mono);font-size:.72rem;color:var(--muted)}
+    [id^="sec-"]{scroll-margin-top:80px}
+    @media (max-width:900px){.shell{grid-template-columns:minmax(0,1fr)}.side{position:static;flex-direction:row;flex-wrap:wrap;padding:10px 10px 0}}
+    body.locked header, body.locked .shell { display: none; }
+    body:not(.locked) #loginGate { display: none; }
+    .gate { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: var(--bg); z-index: 100; padding: 16px; }
+    .gate .card { width: 100%; max-width: 360px; }
+    .gate input { width: 100%; margin-bottom: 10px; }
+    .pwrow { display: flex; gap: 6px; margin-bottom: 10px; }
+    .pwrow input { margin-bottom: 0; flex: 1; min-width: 0; }
+    .gate#resetGate { display: none; z-index: 110; }
+    .gate#resetGate.open { display: flex; }
+    .gate .card { max-height: 100vh; overflow: auto; }
+    .side button { width: 100%; }
+    .grid-3 { grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr)); }
+    .grid-2 .card textarea { min-height: 150px; }
+    .table-wrap { max-height: calc(100vh - 230px); min-height: 300px; }
+    .num { text-align: right; font-family: var(--mono); }
+    .report-note { color: var(--muted); font-size: 0.78rem; padding: 8px 10px; }
+    header { padding: 10px 20px; }
+    td.mono { white-space: nowrap; }
+    .toolbar-right { margin-left: auto; }
+  </style>
+</head>
+<body class="locked">
+  <div id="resetGate" class="gate">
+    <div class="card">
+      <h2 id="resetTitle">Reset password</h2>
+      <div id="rowReset">
+        <label for="rsCode">Recovery code</label>
+        <div class="pwrow"><input id="rsCode" type="text" autocomplete="off" spellcheck="false" placeholder="RC-XXXX-XXXX-XXXX-XXXX" /><button type="button" data-paste="rsCode">Paste</button></div>
+        <div class="hint" style="margin:-4px 0 10px;">The recovery code saved when this app was set up. It starts with RC-.</div>
+      </div>
+      <div id="rowChange" hidden>
+        <label for="rsUser">Current username</label>
+        <input id="rsUser" type="text" autocomplete="off" spellcheck="false" />
+        <label for="rsOld">Current password</label>
+        <div class="pwrow"><input id="rsOld" type="password" autocomplete="off" /><button type="button" data-paste="rsOld">Paste</button></div>
+      </div>
+      <label for="rsNewUser">New username</label>
+      <input id="rsNewUser" type="text" autocomplete="off" spellcheck="false" />
+      <label for="rsNew">New password (10+ characters)</label>
+      <div class="pwrow"><input id="rsNew" type="password" autocomplete="new-password" /><button type="button" data-paste="rsNew">Paste</button></div>
+      <label for="rsNew2">Confirm new password</label>
+      <div class="pwrow"><input id="rsNew2" type="password" autocomplete="new-password" /><button type="button" data-paste="rsNew2">Paste</button></div>
+      <button id="rsShow" type="button" style="width:100%;margin-bottom:10px;">Show passwords</button>
+      <div style="display:flex;gap:8px;"><button id="rsSave" class="primary" type="button" style="flex:1;">Save</button><button id="rsCancel" type="button" style="flex:1;">Cancel</button></div>
+      <div id="rsMsg" class="status-bar" role="alert"></div>
+      <div class="hint" style="margin-top:8px;">Saved on this device only.</div>
+    </div>
+  </div>
+  <div id="loginGate" class="gate">
+    <div class="card">
+      <h2>Smart Identity Reconciliation Studio</h2>
+      <div class="hint" style="margin-bottom:12px;">Administrator sign-in</div>
+      <label for="loginUser">Username</label>
+      <input id="loginUser" type="text" autocomplete="username" spellcheck="false" />
+      <label for="loginPass">Password</label>
+      <input id="loginPass" type="password" autocomplete="current-password" />
+      <div style="display:flex;gap:8px;margin-bottom:10px;"><button id="togglePass" type="button">Show</button><button id="pastePass" type="button">Paste</button></div>
+      <button id="loginBtn" class="primary" type="button" style="width:100%;">Sign in</button>
+      <div id="loginMsg" class="status-bar" role="alert"></div>
+      <button id="forgotBtn" type="button" style="width:100%;margin-top:10px;">Forgot password?</button>
+    </div>
+  </div>
+  <header>
+    <div class="brand">
+      <h1>Smart Identity Reconciliation Studio</h1>
+      <span class="badge">Data stays on this device • Works offline • CSP Hardened</span>
+    </div>
+    <div class="header-actions">
+      <label class="hint" style="margin:0;">Operator:
+        <input id="operatorInput" type="text" value="ops_reviewer" style="width:130px; margin-left:4px;" />
+      </label>
+      <button id="installBtn" type="button" hidden>Install app</button>
+      <button id="changePwBtn" type="button">Change password</button>
+      <button id="logoutBtn" type="button">Log out</button>
+    </div>
+  </header>
+
+  <div class="shell">
+  <nav class="side" id="sideNav" aria-label="Sections">
+    <button class="primary" id="navRun" type="button">Run (Ctrl+Enter)</button>
+    <button type="button" data-go="sec-data">1 · Data</button>
+    <button type="button" data-go="sec-rules">2 · Rules</button>
+    <button type="button" data-go="sec-results">3 · Results <span class="count" id="navExc">0</span></button>
+    <button type="button" data-go="AUDIT">4 · Audit <span class="count" id="navAudit">0</span></button>
+    <hr style="width:100%;border:0;border-top:1px solid var(--border);margin:6px 0;" />
+    <button id="loadDemoBtn" type="button">Load sample</button>
+    <button id="wipeBtn" class="danger" type="button">Wipe session</button>
+  </nav>
+  <main>
+    <span id="sec-data"></span>
+    <!-- Step 1: Datasets -->
+    <div class="grid-2">
+      <section class="card">
+        <h2>Dataset A — Internal / Ledger / Source</h2>
+        <div class="field">
+          <label for="fileA">Upload CSV / TSV / TXT / XLSX</label>
+          <input id="fileA" type="file" accept=".csv,.tsv,.txt,.xlsx" />
+        </div>
+        <div class="field">
+          <label for="rawA">Or Paste Delimited Rows (Header + Data)</label>
+          <textarea id="rawA" spellcheck="false"></textarea>
+        </div>
+        <div class="grid-3">
+          <div class="field"><label for="colRefA">Reference Column</label><select id="colRefA"></select></div>
+          <div class="field"><label for="colAmtA">Amount Column</label><select id="colAmtA"></select></div>
+          <div class="field"><label for="colDateA">Date Column (Optional)</label><select id="colDateA"></select></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Dataset B — External / Statement / Settlement</h2>
+        <div class="field">
+          <label for="fileB">Upload CSV / TSV / TXT / XLSX</label>
+          <input id="fileB" type="file" accept=".csv,.tsv,.txt,.xlsx" />
+        </div>
+        <div class="field">
+          <label for="rawB">Or Paste Delimited Rows (Header + Data)</label>
+          <textarea id="rawB" spellcheck="false"></textarea>
+        </div>
+        <div class="grid-3">
+          <div class="field"><label for="colRefB">Reference Column</label><select id="colRefB"></select></div>
+          <div class="field"><label for="colAmtB">Amount Column</label><select id="colAmtB"></select></div>
+          <div class="field"><label for="colDateB">Date Column (Optional)</label><select id="colDateB"></select></div>
+        </div>
+      </section>
+    </div>
+
+    <span id="sec-rules"></span>
+    <!-- Step 2 -->
+    <section class="card" style="margin-top:14px;">
+      <h3>Smart Partial-Reference & Scoring Rules</h3>
+      <div class="grid-3">
+        <div class="field">
+          <label for="minTokenLen">Minimum Token Length (3–32)</label>
+          <input id="minTokenLen" type="number" min="3" max="32" value="5" />
+          <div class="hint">Ignores short fragments. Only tokens containing a digit count as identifiers.</div>
+        </div>
+        <div class="field">
+          <label for="amtTolerance">Amount Tolerance (±)</label>
+          <input id="amtTolerance" type="number" min="0" step="0.01" value="0.05" />
+          <div class="hint">Compared in whole cents, so 0.05 is exact.</div>
+        </div>
+        <div class="field">
+          <label for="dateWindowDays">Date Proximity Window (± Days)</label>
+          <input id="dateWindowDays" type="number" min="0" max="365" value="3" />
+          <div class="hint">Full points on the same day, half points at the window edge.</div>
+        </div>
+        <div class="field">
+          <label for="autoMatchThreshold">Auto-Match Confidence Threshold (40–100)</label>
+          <input id="autoMatchThreshold" type="number" min="40" max="100" value="72" />
+          <div class="hint">Scores are scaled to the signals available, so missing dates don't hurt.</div>
+        </div>
+        <div class="field">
+          <label for="ambiguityGap">Ambiguity Tie Margin (Points)</label>
+          <input id="ambiguityGap" type="number" min="0" max="50" value="8" />
+          <div class="hint">Candidates within this gap of the best score form an ambiguous group.</div>
+        </div>
+        <div class="field">
+          <label for="requireAmountCorroboration">Amount Corroboration</label>
+          <select id="requireAmountCorroboration">
+            <option value="soft" selected>Score amount (recommended)</option>
+            <option value="strict_tol">Require tolerance for partial refs</option>
+          </select>
+          <div class="hint">Prevents accidental partial-ID matches on unrelated amounts.</div>
+        </div>
+        <div class="field">
+          <label for="signMode">Sign Convention</label>
+          <select id="signMode">
+            <option value="same" selected>Same sign in A and B</option>
+            <option value="invert_b">Opposite signs (invert B)</option>
+            <option value="ignore">Ignore sign (compare absolute values)</option>
+          </select>
+          <div class="hint">Ledgers and bank statements often carry opposite signs.</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:10px;"><button id="runBtn" class="primary" type="button">Run Smart Reconciliation</button><div id="engineStatus" class="status-bar" style="margin:0;">Ready. Load or paste datasets and click Run.</div></div>
+    </section>
+
+    <!-- KPIs -->
+    <div class="kpi-grid" id="kpiGrid">
+      <div class="kpi"><div class="label">Dataset A Total</div><div class="val" id="kpiSumA">0.00</div><div class="sub" id="kpiCntA">0 rows</div></div>
+      <div class="kpi"><div class="label">Dataset B Total</div><div class="val" id="kpiSumB">0.00</div><div class="sub" id="kpiCntB">0 rows</div></div>
+      <div class="kpi"><div class="label">Net Variance (A − B)</div><div class="val" id="kpiDiff">0.00</div><div class="sub" id="kpiMatchedCnt">0 matched</div></div>
+      <div class="kpi"><div class="label">Partial Ref Matches</div><div class="val" id="kpiPartial">0</div><div class="sub" id="kpiAmbig">0 ambiguous groups</div></div>
+      <div class="kpi"><div class="label">Exceptions / Unmatched</div><div class="val" id="kpiExc">0</div><div class="sub" id="kpiAudit">0 audit entries</div></div>
+    </div>
+
+    <span id="sec-results"></span>
+    <!-- Results & Audit -->
+    <section class="card">
+      <div class="tabs" id="tabs">
+        <button class="tab active" data-tab="ALL" type="button">All Rows</button>
+        <button class="tab" data-tab="EXACT" type="button">Exact</button>
+        <button class="tab" data-tab="PARTIAL_REF" type="button">Partial Ref Match</button>
+        <button class="tab" data-tab="TOLERANCE" type="button">Tolerance Match</button>
+        <button class="tab" data-tab="AMBIGUOUS" type="button">Ambiguous</button>
+        <button class="tab" data-tab="MISMATCH" type="button">Mismatch</button>
+        <button class="tab" data-tab="UNMATCHED_A" type="button">Unmatched A</button>
+        <button class="tab" data-tab="UNMATCHED_B" type="button">Unmatched B</button>
+        <button class="tab" data-tab="REPORT" type="button">Match / Unmatch Report</button>
+        <button class="tab" data-tab="AUDIT" type="button">Audit Log</button>
+      </div>
+
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <button id="exportXlsxBtn" class="primary" type="button">Export Excel report</button>
+          <button id="exportResultsBtn" type="button">Results CSV</button>
+          <button id="exportAuditBtn" type="button">Audit CSV</button>
+          <input id="searchInput" type="text" placeholder="Filter by reference, token, amount, reason, note..." style="width:280px; max-width:100%;" />
+        </div>
+        <div class="toolbar-right">
+          <select id="sortBy" aria-label="Sort">
+            <option value="">Sort: default</option><option value="score_desc">Score high→low</option><option value="score_asc">Score low→high</option>
+            <option value="diff_desc">Largest |Δ|</option><option value="ref">Reference A–Z</option>
+          </select>
+          <select id="pageSize" aria-label="Rows per page"><option value="50">50 / page</option><option value="100" selected>100 / page</option><option value="250">250 / page</option><option value="500">500 / page</option></select>
+          <button id="prevPage" type="button">‹</button><span class="hint" id="pageInfo">0 rows</span><button id="nextPage" type="button">›</button>
+        </div>
+      </div>
+
+      <div class="table-wrap" id="resultsContainer"></div>
+    </section>
+  </main>
+  </div>
+
+  <script>
+    "use strict";
+
+
+    // ---------------------------------------------------------------
+    // Constants
+    // ---------------------------------------------------------------
+    const WEIGHTS = { ref: 45, amt: 40, date: 15 };
+    const TOLERANCE_AMOUNT_SCORE = 32;
+    const CANDIDATE_FLOOR = 30;     // minimum normalized score for a pair to be considered at all
+    const MAX_BUCKET = 500;         // index buckets larger than this are too generic to use for blocking
+    const MAX_RENDER_ROWS = 1000;   // keep the DOM responsive on large result sets
+
+    // ---------------------------------------------------------------
+    // Safety helpers
+    // ---------------------------------------------------------------
+    const FORBIDDEN_KEYS = new Set(["__proto__", "prototype", "constructor"]);
+    function isSafeKey(k) {
+      return typeof k === "string" && !FORBIDDEN_KEYS.has(k);
+    }
+
+    function el(tag, cls, text) {
+      const e = document.createElement(tag);
+      if (cls) e.className = cls;
+      if (text !== undefined && text !== null) e.textContent = text;
+      return e;
+    }
+
+    // Text cells: neutralize spreadsheet formula injection. Numbers are never prefixed.
+    function csvText(val) {
+      const s = String(val ?? "");
+      const safe = /^[=+\-@\t\r]/.test(s) ? "'" + s : s;
+      return `"${safe.replace(/"/g, '""')}"`;
+    }
+
+    function csvCell(val, isMoney) {
+      if (val === null || val === undefined) return '""';
+      if (typeof val === "number") {
+        if (!Number.isFinite(val)) return '""';
+        return `"${isMoney ? val.toFixed(2) : String(val)}"`;
+      }
+      return csvText(val);
+    }
+
+    function downloadCsv(filename, headers, rows, moneyCols) {
+      const money = new Set(moneyCols || []);
+      const lines = [
+        headers.map(csvText).join(","),
+        ...rows.map((r) => headers.map((h) => csvCell(r[h], money.has(h))).join(","))
+      ];
+      const blob = new Blob(["\ufeff" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    // ---------------------------------------------------------------
+    // Parsing
+    // ---------------------------------------------------------------
+    // Delimited text parser: quoted fields, auto-delimiter, duplicate-header safe.
+    // Each row is { rowNum, data } where rowNum counts the header as row 1.
+    function parseDelimited(text) {
+      const clean = String(text || "")
+        .replace(/^\ufeff/, "")
+        .replace(/\r\n/g, "\n")
+        .replace(/\r/g, "\n")
+        .trim();
+      if (!clean) return { headers: [], rows: [] };
+
+      const firstLine = clean.split("\n")[0] || "";
+      const tabCount = (firstLine.match(/\t/g) || []).length;
+      const commaCount = (firstLine.match(/,/g) || []).length;
+      const semiCount = (firstLine.match(/;/g) || []).length;
+      let delim = ",";
+      if (tabCount >= commaCount && tabCount >= semiCount && tabCount > 0) delim = "\t";
+      else if (semiCount > commaCount && semiCount > tabCount) delim = ";";
+
+      const matrix = [];
+      let row = [];
+      let cur = "";
+      let inQuotes = false;
+
+      for (let i = 0; i < clean.length; i++) {
+        const ch = clean[i];
+        const next = clean[i + 1];
+        if (inQuotes) {
+          if (ch === '"' && next === '"') {
+            cur += '"';
+            i++;
+          } else if (ch === '"') {
+            inQuotes = false;
+          } else {
+            cur += ch;
+          }
+        } else if (ch === '"') {
+          inQuotes = true;
+        } else if (ch === delim) {
+          row.push(cur.trim());
+          cur = "";
+        } else if (ch === "\n") {
+          row.push(cur.trim());
+          if (row.some((cell) => cell !== "")) matrix.push(row);
+          row = [];
+          cur = "";
+        } else {
+          cur += ch;
+        }
+      }
+      row.push(cur.trim());
+      if (row.some((cell) => cell !== "")) matrix.push(row);
+
+      if (!matrix.length) return { headers: [], rows: [] };
+
+      const seen = new Map();
+      const headers = matrix[0].map((h, idx) => {
+        let name = (h || `col_${idx + 1}`).trim();
+        if (!isSafeKey(name)) name = `col_${idx + 1}`;
+        const count = (seen.get(name) || 0) + 1;
+        seen.set(name, count);
+        return count > 1 ? `${name}_${count}` : name;
+      });
+
+      const rows = matrix.slice(1).map((cells, rIdx) => {
+        const data = Object.create(null);
+        headers.forEach((h, cIdx) => {
+          data[h] = cells[cIdx] ?? "";
+        });
+        return { rowNum: rIdx + 2, data };
+      });
+
+      return { headers, rows };
+    }
+
+    // Parses "1,250.00", "1.250,00", "(500.00)", "-500", "1,250.00-", "ETB 1 250.5".
+    // Single separator followed by exactly 3 digits (e.g. "1,250" or "1.250") is read as thousands.
+    function parseAmount(raw) {
+      if (typeof raw === "number") return Number.isFinite(raw) ? raw : NaN;
+      let s = String(raw ?? "").trim();
+      if (!s) return NaN;
+      let neg = false;
+      if (/^\(.*\)$/.test(s)) {
+        neg = true;
+        s = s.slice(1, -1);
+      }
+      let t = s.replace(/[^0-9.,\-]/g, "");
+      if (t.includes("-")) {
+        neg = true;
+        t = t.replace(/-/g, "");
+      }
+      if (!/\d/.test(t)) return NaN;
+
+      const lastDot = t.lastIndexOf(".");
+      const lastComma = t.lastIndexOf(",");
+      let decSep = null;
+      if (lastDot >= 0 && lastComma >= 0) {
+        decSep = lastDot > lastComma ? "." : ",";
+      } else if (lastDot >= 0 || lastComma >= 0) {
+        const sep = lastDot >= 0 ? "." : ",";
+        const pos = t.lastIndexOf(sep);
+        const count = t.split(sep).length - 1;
+        const after = t.length - pos - 1;
+        const before = t.slice(0, pos);
+        if (count > 1) decSep = null;
+        else if (after === 3 && /^[1-9]\d{0,2}$/.test(before)) decSep = null;
+        else decSep = sep;
+      }
+
+      let intPart;
+      let fracPart = "";
+      if (decSep) {
+        const idx = t.lastIndexOf(decSep);
+        intPart = t.slice(0, idx).replace(/[.,]/g, "");
+        fracPart = t.slice(idx + 1).replace(/[.,]/g, "");
+      } else {
+        intPart = t.replace(/[.,]/g, "");
+      }
+      const num = Number(`${intPart || "0"}.${fracPart || "0"}`);
+      if (!Number.isFinite(num)) return NaN;
+      return neg ? -Math.abs(num) : num;
+    }
+
+    // All comparisons run on integer cents, never on floats.
+    function toCents(n) {
+      return Math.sign(n) * Math.round(Number((Math.abs(n) * 100).toPrecision(15)));
+    }
+
+    function parseDateMs(raw) {
+      const s = String(raw ?? "").trim();
+      if (!s) return null;
+      const isoMatch = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+      if (isoMatch) {
+        const d = new Date(Date.UTC(+isoMatch[1], +isoMatch[2] - 1, +isoMatch[3]));
+        return Number.isNaN(d.getTime()) ? null : d.getTime();
+      }
+      const dmyMatch = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
+      if (dmyMatch) {
+        const d = new Date(Date.UTC(+dmyMatch[3], +dmyMatch[2] - 1, +dmyMatch[1]));
+        return Number.isNaN(d.getTime()) ? null : d.getTime();
+      }
+      const parsed = Date.parse(s);
+      return Number.isNaN(parsed) ? null : parsed;
+    }
+
+    function formatMoney(n) {
+      if (typeof n !== "number" || !Number.isFinite(n)) return "—";
+      return n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    // ---------------------------------------------------------------
+    // Reference identity
+    // ---------------------------------------------------------------
+    const NOISE_WORDS = new Set([
+      "TXN", "TRX", "REF", "INV", "ORDER", "ORD", "BATCH", "PMT", "PAY",
+      "SETTLED", "SETTLEMENT", "CREDIT", "DEBIT", "DR", "CR", "ID", "NO"
+    ]);
+
+    function stripZeros(d) {
+      return d.replace(/^0+(?=\d)/, "");
+    }
+
+    // Tokens never span a separator: every token comes from a single segment of the reference
+    // (or a digit run inside one segment), so "TXN-20261215-884910" cannot match "15884".
+    function extractReferenceIdentity(rawRef, minLen) {
+      const raw = String(rawRef ?? "").trim();
+      const upper = raw.toUpperCase();
+      const compact = upper.replace(/[^A-Z0-9]/g, "");
+      const segs = upper.split(/[^A-Z0-9]+/).filter(Boolean);
+      const coreSegs = segs.filter((s) => !NOISE_WORDS.has(s));
+
+      let norm = coreSegs.length ? coreSegs.join("") : compact;
+      if (/^\d+$/.test(norm)) norm = stripZeros(norm);
+
+      const tokens = new Set();
+      const addTok = (t) => {
+        if (t.length >= minLen && /\d/.test(t)) tokens.add(t);
+      };
+      for (const s of coreSegs) {
+        addTok(s);
+        const runs = s.match(/\d+/g) || [];
+        for (const r of runs) {
+          addTok(r);
+          addTok(stripZeros(r));
+        }
+      }
+      return { raw, compact, norm, tokens: Array.from(tokens) };
+    }
+
+    function evaluateReferenceSimilarity(idA, idB, minLen) {
+      if (!idA.norm || !idB.norm) {
+        return { score: 0, kind: "NONE", detail: "Empty reference" };
+      }
+      if (idA.norm === idB.norm) {
+        return { score: WEIGHTS.ref, kind: "EXACT_REF", detail: `Exact ref after normalization (${idA.norm})` };
+      }
+
+      const setB = new Set(idB.tokens);
+      const shared = idA.tokens.filter((t) => setB.has(t)).sort((x, y) => y.length - x.length);
+      if (shared.length > 0) {
+        const best = shared[0];
+        const bonus = Math.min(8, Math.max(0, best.length - minLen));
+        return { score: 32 + bonus, kind: "PARTIAL_REF", detail: `Shared token "${best}"` };
+      }
+
+      // One token is a prefix or suffix of another (e.g. bank-added prefix on an order number)
+      let best = null;
+      for (const ta of idA.tokens) {
+        for (const tb of idB.tokens) {
+          const [s, l] = ta.length <= tb.length ? [ta, tb] : [tb, ta];
+          if (s.length >= minLen && s !== l && (l.startsWith(s) || l.endsWith(s))) {
+            if (!best || s.length > best.length) best = s;
+          }
+        }
+      }
+      if (best) {
+        return { score: 24, kind: "PARTIAL_REF", detail: `Token "${best}" is a prefix/suffix of the other reference` };
+      }
+
+      return { score: 0, kind: "NONE", detail: "No reference overlap" };
+    }
+
+    function scoreCandidate(a, b, cfg) {
+      const refSim = evaluateReferenceSimilarity(a.refId, b.refId, cfg.minTokenLen);
+      const diff = Math.abs(a.cmpCents - b.cmpCents);
+      const exactAmt = diff === 0;
+      const withinTol = diff <= cfg.tolCents;
+      const diffText = (diff / 100).toFixed(2);
+
+      let amtScore = 0;
+      let amtDetail;
+      if (exactAmt) {
+        amtScore = WEIGHTS.amt;
+        amtDetail = "Exact amount";
+      } else if (withinTol) {
+        amtScore = TOLERANCE_AMOUNT_SCORE;
+        amtDetail = `Within ±${(cfg.tolCents / 100).toFixed(2)} tolerance (Δ ${diffText})`;
+      } else {
+        amtDetail = `Amount Δ ${diffText}`;
+      }
+
+      const bothDates = a.dateMs !== null && b.dateMs !== null;
+      let dateScore = 0;
+      let dateDetail = "";
+      let dayGap = null;
+      if (bothDates) {
+        dayGap = Math.round(Math.abs(a.dateMs - b.dateMs) / 86400000);
+        if (dayGap === 0) {
+          dateScore = WEIGHTS.date;
+          dateDetail = "Same date";
+        } else if (cfg.dateWindowDays > 0 && dayGap <= cfg.dateWindowDays) {
+          dateScore = WEIGHTS.date * (1 - (0.5 * dayGap) / cfg.dateWindowDays);
+          dateDetail = `${dayGap}d apart (inside ±${cfg.dateWindowDays}d window)`;
+        } else {
+          dateDetail = `${dayGap}d apart (outside window)`;
+        }
+      }
+
+      const base = { refSim, diff, exactAmt, withinTol, dayGap };
+
+      if (cfg.amountMode === "strict_tol" && !withinTol && refSim.kind !== "EXACT_REF") {
+        return { ...base, score: 0, reasons: [refSim.detail, `Blocked: outside ±${(cfg.tolCents / 100).toFixed(2)} tolerance`] };
+      }
+
+      // Score is scaled to the signals that exist, so a missing date column does not cap confidence.
+      const available = WEIGHTS.ref + WEIGHTS.amt + (bothDates ? WEIGHTS.date : 0);
+      const earned = refSim.score + amtScore + dateScore;
+      const score = Math.min(100, Math.round((earned / available) * 100));
+
+      const reasons = [refSim.detail, amtDetail];
+      if (dateDetail) reasons.push(dateDetail);
+      else reasons.push("No usable date on both sides; score scaled to ref + amount");
+      return { ...base, score, reasons };
+    }
+
+    // ---------------------------------------------------------------
+    // State
+    // ---------------------------------------------------------------
+    const EMPTY_TOTALS = { sumRaw: 0, sumCmp: 0, count: 0, invalid: 0 };
+    const state = {
+      headersA: [],
+      rowsA: [],
+      headersB: [],
+      rowsB: [],
+      results: [],
+      auditLog: [],
+      tagMemory: new Map(),   // pair/record id -> { tag, note }, reapplied after every run
+      run: null,              // snapshot of the last run (totals)
+      live: { A: { ...EMPTY_TOTALS }, B: { ...EMPTY_TOTALS } },
+      activeTab: "ALL"
+    };
+
+    function setStatus(text, stale) {
+      const bar = document.getElementById("engineStatus");
+      bar.textContent = text;
+      bar.classList.toggle("stale", !!stale);
+    }
+
+    function markDirty() {
+      if (state.results.length) {
+        setStatus("Inputs or settings changed since the last run. Click Run to refresh results.", true);
+      }
+    }
+
+    function addAudit(action, recordId, statusTag, note) {
+      const operator = (document.getElementById("operatorInput").value || "operator").trim();
+      state.auditLog.unshift({
+        timestamp: new Date().toISOString(),
+        operator,
+        action,
+        recordId,
+        statusTag: statusTag || "",
+        note: note || ""
+      });
+      updateKpis();
+    }
+
+    function numVal(id, fallback) {
+      const v = Number(document.getElementById(id).value);
+      return Number.isFinite(v) ? v : fallback;
+    }
+
+    function readConfig() {
+      return {
+        minTokenLen: Math.min(32, Math.max(3, Math.round(numVal("minTokenLen", 5)))),
+        tolCents: toCents(Math.max(0, numVal("amtTolerance", 0))),
+        dateWindowDays: Math.min(365, Math.max(0, Math.round(numVal("dateWindowDays", 3)))),
+        threshold: Math.min(100, Math.max(40, numVal("autoMatchThreshold", 72))),
+        ambiguityGap: Math.min(50, Math.max(0, numVal("ambiguityGap", 8))),
+        amountMode: document.getElementById("requireAmountCorroboration").value,
+        signMode: document.getElementById("signMode").value
+      };
+    }
+
+    function readCols() {
+      const g = (id) => document.getElementById(id).value;
+      return {
+        A: { ref: g("colRefA"), amt: g("colAmtA"), date: g("colDateA") },
+        B: { ref: g("colRefB"), amt: g("colAmtB"), date: g("colDateB") }
+      };
+    }
+
+    function amountInfo(raw, side, signMode) {
+      const n = parseAmount(raw);
+      if (!Number.isFinite(n)) return { valid: false, cents: null, cmp: null };
+      const cents = toCents(n);
+      let cmp = cents;
+      if (signMode === "ignore") cmp = Math.abs(cents);
+      else if (signMode === "invert_b" && side === "B") cmp = -cents;
+      return { valid: true, cents, cmp };
+    }
+
+    function totalsFor(rows, amtCol, side, signMode) {
+      const t = { sumRaw: 0, sumCmp: 0, count: rows.length, invalid: 0 };
+      if (!amtCol) return t;
+      for (const r of rows) {
+        const info = amountInfo(r.data[amtCol], side, signMode);
+        if (!info.valid) {
+          t.invalid++;
+          continue;
+        }
+        t.sumRaw += info.cents;
+        t.sumCmp += info.cmp;
+      }
+      return t;
+    }
+
+    function refreshLiveTotals() {
+      const cols = readCols();
+      const cfg = readConfig();
+      state.live = {
+        A: totalsFor(state.rowsA, cols.A.amt, "A", cfg.signMode),
+        B: totalsFor(state.rowsB, cols.B.amt, "B", cfg.signMode)
+      };
+      updateKpis();
+    }
+
+    // Keeps the person's own column choice when the headers still contain it.
+    // Content-based guess used when header names give no hint.
+    function guessCols(headers, rows) {
+      const sample = rows.slice(0, 200);
+      let amt = "", date = "", ref = "", bestAmt = 0, bestRef = 0;
+      const stats = headers.map((hd) => {
+        const vals = sample.map((r) => String(r.data[hd] ?? "").trim()).filter(Boolean);
+        const n = vals.length || 1;
+        return {
+          hd,
+          dateR: vals.filter((v) => /^\d{1,4}[-/]\d{1,2}[-/]\d{1,4}/.test(v) && parseDateMs(v) !== null).length / n,
+          numR: vals.filter((v) => Number.isFinite(parseAmount(v))).length / n,
+          decR: vals.filter((v) => /[.,]\d{1,2}$/.test(v)).length / n,
+          uniq: new Set(vals).size / n,
+          len: vals.reduce((s, v) => s + v.length, 0) / n
+        };
+      });
+      for (const s of stats) if (!date && s.dateR >= 0.8) date = s.hd;
+      for (const s of stats) {
+        if (s.hd === date || s.numR < 0.8) continue;
+        const sc = s.decR + s.numR * 0.1;
+        if (sc > bestAmt) { bestAmt = sc; amt = s.hd; }
+      }
+      for (const s of stats) {
+        if (s.hd === date || s.hd === amt) continue;
+        const sc = s.uniq + Math.min(s.len, 30) / 100;
+        if (sc > bestRef) { bestRef = sc; ref = s.hd; }
+      }
+      return { ref, amt, date };
+    }
+
+    function populateSelect(selectEl, headers, preferredNames, allowNone, fallback) {
+      const prev = selectEl.value;
+      const keepPrev =
+        selectEl.dataset.populated === "1" && (headers.includes(prev) || (allowNone && prev === ""));
+
+      selectEl.innerHTML = "";
+      if (allowNone) {
+        const opt = document.createElement("option");
+        opt.value = "";
+        opt.textContent = "(None)";
+        selectEl.appendChild(opt);
+      }
+      headers.forEach((h) => {
+        const opt = document.createElement("option");
+        opt.value = h;
+        opt.textContent = h;
+        selectEl.appendChild(opt);
+      });
+
+      let next;
+      if (keepPrev) {
+        next = prev;
+      } else {
+        const lowerMap = new Map(headers.map((h) => [h.toLowerCase(), h]));
+        const hit = preferredNames.find((p) => lowerMap.has(p));
+        next = hit ? lowerMap.get(hit) : fallback && headers.includes(fallback) ? fallback : allowNone ? "" : headers[0] || "";
+      }
+      selectEl.value = next;
+      selectEl.dataset.populated = "1";
+    }
+
+    function syncDataset(side, text) {
+      const parsed = parseDelimited(text);
+      const refNames = ["ref", "reference", "txn_ref", "id", "details", "narrative"];
+      const amtNames = ["amount", "amt", "debit", "credit", "value"];
+      const dateNames = ["date", "txn_date", "posting_date", "value_date"];
+      const g = guessCols(parsed.headers, parsed.rows);
+      if (side === "A") {
+        state.headersA = parsed.headers;
+        state.rowsA = parsed.rows;
+        populateSelect(document.getElementById("colRefA"), parsed.headers, refNames, false, g.ref);
+        populateSelect(document.getElementById("colAmtA"), parsed.headers, amtNames, false, g.amt);
+        populateSelect(document.getElementById("colDateA"), parsed.headers, dateNames, true, g.date);
+      } else {
+        state.headersB = parsed.headers;
+        state.rowsB = parsed.rows;
+        populateSelect(document.getElementById("colRefB"), parsed.headers, refNames, false, g.ref);
+        populateSelect(document.getElementById("colAmtB"), parsed.headers, amtNames, false, g.amt);
+        populateSelect(document.getElementById("colDateB"), parsed.headers, dateNames, true, g.date);
+      }
+      refreshLiveTotals();
+      markDirty();
+    }
+
+    // ---------------------------------------------------------------
+    // Reconciliation engine
+    // ---------------------------------------------------------------
+    function buildItems(side, rows, cols, cfg) {
+      return rows.map((r) => {
+        const d = r.data;
+        const info = amountInfo(d[cols.amt], side, cfg.signMode);
+        const refText = String(d[cols.ref] ?? "");
+        return {
+          id: `${side}#${r.rowNum}`,
+          rowNum: r.rowNum,
+          ref: refText,
+          refId: extractReferenceIdentity(refText, cfg.minTokenLen),
+          valid: info.valid,
+          cents: info.cents,
+          cmpCents: info.cmp,
+          dateMs: cols.date ? parseDateMs(d[cols.date]) : null,
+          dateRaw: cols.date ? String(d[cols.date] ?? "") : ""
+        };
+      });
+    }
+
+    function runReconciliationCore() {
+      const cols = readCols();
+      if (!cols.A.ref || !cols.A.amt || !cols.B.ref || !cols.B.amt) {
+        alert("Please select Reference and Amount columns for both Dataset A and Dataset B.");
+        return;
+      }
+      const cfg = readConfig();
+      const itemsA = buildItems("A", state.rowsA, cols.A, cfg);
+      const itemsB = buildItems("B", state.rowsB, cols.B, cfg);
+
+      // ---- Candidate blocking: reference tokens only (no all-pairs scan) ----
+      const keyIdxB = new Map();    // exact token / normalized ref -> B indices
+      const affixIdxB = new Map();  // proper prefix/suffix of a B token -> B indices
+      const addTo = (m, k, i) => {
+        let l = m.get(k);
+        if (!l) {
+          l = [];
+          m.set(k, l);
+        }
+        l.push(i);
+      };
+      itemsB.forEach((b, i) => {
+        if (!b.valid) return;
+        const keys = new Set(b.refId.tokens);
+        if (b.refId.norm) keys.add(b.refId.norm);
+        keys.forEach((k) => addTo(keyIdxB, k, i));
+        for (const t of b.refId.tokens) {
+          for (let L = cfg.minTokenLen; L < t.length; L++) {
+            addTo(affixIdxB, t.slice(0, L), i);
+            addTo(affixIdxB, t.slice(t.length - L), i);
+          }
+        }
+      });
+
+      let skippedBuckets = 0;
+      const pairs = [];
+      itemsA.forEach((a, idxA) => {
+        if (!a.valid) return;
+        const cand = new Set();
+        const grab = (list) => {
+          if (!list) return;
+          if (list.length > MAX_BUCKET) {
+            skippedBuckets++;
+            return;
+          }
+          for (const i of list) cand.add(i);
+        };
+        if (a.refId.norm) grab(keyIdxB.get(a.refId.norm));
+        for (const t of a.refId.tokens) {
+          grab(keyIdxB.get(t));
+          grab(affixIdxB.get(t));
+          for (let L = cfg.minTokenLen; L < t.length; L++) {
+            grab(keyIdxB.get(t.slice(0, L)));
+            grab(keyIdxB.get(t.slice(t.length - L)));
+          }
+        }
+        for (const idxB of cand) {
+          const ev = scoreCandidate(a, itemsB[idxB], cfg);
+          if (ev.refSim.kind !== "NONE" && ev.score >= CANDIDATE_FLOOR) pairs.push({ idxA, idxB, ev });
+        }
+      });
+
+      pairs.sort((p, q) => q.ev.score - p.ev.score || p.idxA - q.idxA || p.idxB - q.idxB);
+
+      const pairsByA = new Map();
+      const pairsByB = new Map();
+      const pairMap = new Map();
+      for (const p of pairs) {
+        addTo(pairsByA, p.idxA, p);
+        addTo(pairsByB, p.idxB, p);
+        pairMap.set(`${p.idxA}|${p.idxB}`, p);
+      }
+
+      // ---- Result construction ----
+      const usedA = new Set();
+      const usedB = new Set();
+      const results = [];
+
+      const tokenText = (a, b) =>
+        Array.from(new Set([...(a ? a.refId.tokens : []), ...(b ? b.refId.tokens : [])])).join(", ");
+      const cents2 = (c) => (c === null || c === undefined ? null : c / 100);
+
+      function classify(ev) {
+        if (ev.score >= cfg.threshold && ev.withinTol) {
+          if (ev.refSim.kind === "EXACT_REF") return ev.exactAmt ? "EXACT" : "TOLERANCE";
+          return "PARTIAL_REF";
+        }
+        return "MISMATCH";
+      }
+
+      function pushPair(p, category, extraReasons, groupId) {
+        const a = itemsA[p.idxA];
+        const b = itemsB[p.idxB];
+        const matched = category === "EXACT" || category === "PARTIAL_REF" || category === "TOLERANCE";
+        results.push({
+          id: `${a.id}/${b.id}`,
+          category,
+          groupId: groupId || "",
+          score: p.ev.score,
+          rowA: a.rowNum,
+          rowB: b.rowNum,
+          refA: a.ref,
+          refB: b.ref,
+          amtA: cents2(a.cents),
+          amtB: cents2(b.cents),
+          diff: (a.cmpCents - b.cmpCents) / 100,
+          dateA: a.dateRaw,
+          dateB: b.dateRaw,
+          tokens: tokenText(a, b),
+          reason: [...p.ev.reasons, ...extraReasons].join(" • "),
+          tag: matched ? "" : "OPEN",
+          note: ""
+        });
+      }
+
+      for (const top of pairs) {
+        if (usedA.has(top.idxA) || usedB.has(top.idxB)) continue;
+
+        // Gather every unused candidate linked to this pair that scores within the tie margin.
+        const group = new Set([top]);
+        const SA = new Set([top.idxA]);
+        const SB = new Set([top.idxB]);
+        if (top.ev.score >= cfg.threshold - 10) {
+          const consider = (p) => {
+            if (group.has(p) || usedA.has(p.idxA) || usedB.has(p.idxB)) return false;
+            if (top.ev.score - p.ev.score > cfg.ambiguityGap) return false;
+            group.add(p);
+            SA.add(p.idxA);
+            SB.add(p.idxB);
+            return true;
+          };
+          let changed = true;
+          while (changed) {
+            changed = false;
+            for (const ia of Array.from(SA)) for (const p of pairsByA.get(ia) || []) if (consider(p)) changed = true;
+            for (const ib of Array.from(SB)) for (const p of pairsByB.get(ib) || []) if (consider(p)) changed = true;
+          }
+        }
+
+        if (group.size === 1) {
+          pushPair(top, classify(top.ev), [], "");
+          usedA.add(top.idxA);
+          usedB.add(top.idxB);
+          continue;
+        }
+
+        // True duplicates (full square of identical scores) are interchangeable: pair in row order.
+        const scoreSet = new Set(Array.from(group).map((p) => p.ev.score));
+        if (SA.size === SB.size && group.size === SA.size * SB.size && scoreSet.size === 1) {
+          const as = Array.from(SA).sort((x, y) => itemsA[x].rowNum - itemsA[y].rowNum);
+          const bs = Array.from(SB).sort((x, y) => itemsB[x].rowNum - itemsB[y].rowNum);
+          as.forEach((ia, i) => {
+            const p = pairMap.get(`${ia}|${bs[i]}`);
+            pushPair(p, classify(p.ev), ["Interchangeable duplicates paired in row order"], "");
+            usedA.add(ia);
+            usedB.add(bs[i]);
+          });
+          continue;
+        }
+
+        // Otherwise surface the whole group so no involved record looks unmatched.
+        const gid = `AMB-${new Set(results.filter((r) => r.groupId).map((r) => r.groupId)).size + 1}`;
+        const ordered = Array.from(group).sort((p, q) => p.idxA - q.idxA || p.idxB - q.idxB);
+        for (const p of ordered) {
+          pushPair(
+            p,
+            "AMBIGUOUS",
+            [`Ambiguous (${gid}): ${SA.size} A × ${SB.size} B candidates within ${cfg.ambiguityGap} pts of the best score`],
+            gid
+          );
+        }
+        SA.forEach((i) => usedA.add(i));
+        SB.forEach((i) => usedB.add(i));
+      }
+
+      // ---- Unmatched records ----
+      itemsA.forEach((a, idxA) => {
+        if (usedA.has(idxA)) return;
+        let reason = "No matching record in Dataset B";
+        if (!a.valid) reason = "Amount could not be parsed; excluded from matching";
+        else {
+          const best = (pairsByA.get(idxA) || [])[0];
+          if (best) reason += `. Closest candidate ${itemsB[best.idxB].id} (score ${best.ev.score}) was assigned to a better match`;
+        }
+        results.push({
+          id: a.id,
+          category: "UNMATCHED_A",
+          groupId: "",
+          score: 0,
+          rowA: a.rowNum,
+          rowB: null,
+          refA: a.ref,
+          refB: "—",
+          amtA: cents2(a.cents),
+          amtB: null,
+          diff: a.valid ? a.cmpCents / 100 : null,
+          dateA: a.dateRaw,
+          dateB: "—",
+          tokens: a.refId.tokens.join(", "),
+          reason,
+          tag: "OPEN",
+          note: ""
+        });
+      });
+
+      itemsB.forEach((b, idxB) => {
+        if (usedB.has(idxB)) return;
+        let reason = "No matching record in Dataset A";
+        if (!b.valid) reason = "Amount could not be parsed; excluded from matching";
+        else {
+          const best = (pairsByB.get(idxB) || [])[0];
+          if (best) reason += `. Closest candidate ${itemsA[best.idxA].id} (score ${best.ev.score}) was assigned to a better match`;
+        }
+        results.push({
+          id: b.id,
+          category: "UNMATCHED_B",
+          groupId: "",
+          score: 0,
+          rowA: null,
+          rowB: b.rowNum,
+          refA: "—",
+          refB: b.ref,
+          amtA: null,
+          amtB: cents2(b.cents),
+          diff: b.valid ? -b.cmpCents / 100 : null,
+          dateA: "—",
+          dateB: b.dateRaw,
+          tokens: b.refId.tokens.join(", "),
+          reason,
+          tag: "OPEN",
+          note: ""
+        });
+      });
+
+      // ---- Reapply manual tags and notes from earlier runs ----
+      let restored = 0;
+      for (const r of results) {
+        const mem = state.tagMemory.get(r.id);
+        if (mem) {
+          r.tag = mem.tag;
+          r.note = mem.note;
+          restored++;
+        }
+      }
+
+      state.results = results;
+      state.run = {
+        totals: {
+          A: totalsFor(state.rowsA, cols.A.amt, "A", cfg.signMode),
+          B: totalsFor(state.rowsB, cols.B.amt, "B", cfg.signMode)
+        }
+      };
+
+      const notes = [`Processed ${itemsA.length} A vs ${itemsB.length} B rows`, `${pairs.length} candidate pairs`];
+      if (restored) notes.push(`${restored} tag(s) restored`);
+      if (skippedBuckets) notes.push(`${skippedBuckets} overly generic token bucket(s) skipped`);
+      const invalid = state.run.totals.A.invalid + state.run.totals.B.invalid;
+      if (invalid) notes.push(`${invalid} row(s) with unparseable amounts`);
+
+      addAudit("RUN_RECONCILIATION", "BATCH", "COMPLETED", notes.join("; "));
+      setStatus(`Completed at ${new Date().toLocaleTimeString()}. ${results.length} output rows. ${notes.slice(1).join("; ")}`, false);
+      updateKpis();
+      renderView();
+    }
+
+    // ---------------------------------------------------------------
+    // Rendering
+    // ---------------------------------------------------------------
+    function runReconciliation() {
+      const before = state.run;
+      const t0 = performance.now();
+      try {
+        runReconciliationCore();
+        if (state.run !== before) {
+          const bar = document.getElementById("engineStatus");
+          setStatus(`${bar.textContent} (${Math.round(performance.now() - t0)} ms)`, false);
+        }
+      } catch (err) {
+        console.error(err);
+        setStatus(`Run failed: ${err && err.message ? err.message : err}. Your data and previous results are unchanged.`, true);
+      }
+    }
+
+    function updateKpis() {
+      const t = state.run ? state.run.totals : state.live;
+      const matched = state.results.filter((r) => ["EXACT", "PARTIAL_REF", "TOLERANCE"].includes(r.category)).length;
+      const partial = state.results.filter((r) => r.category === "PARTIAL_REF").length;
+      const ambigGroups = new Set(state.results.filter((r) => r.category === "AMBIGUOUS").map((r) => r.groupId)).size;
+      const exc = state.results.filter((r) => ["AMBIGUOUS", "MISMATCH", "UNMATCHED_A", "UNMATCHED_B"].includes(r.category)).length;
+
+      const cnt = (x) => `${x.count} rows${x.invalid ? ` (${x.invalid} bad amount)` : ""}`;
+      document.getElementById("kpiSumA").textContent = formatMoney(t.A.sumRaw / 100);
+      document.getElementById("kpiCntA").textContent = cnt(t.A);
+      document.getElementById("kpiSumB").textContent = formatMoney(t.B.sumRaw / 100);
+      document.getElementById("kpiCntB").textContent = cnt(t.B);
+      document.getElementById("kpiDiff").textContent = formatMoney((t.A.sumCmp - t.B.sumCmp) / 100);
+      document.getElementById("kpiMatchedCnt").textContent = `${matched} matched`;
+      document.getElementById("kpiPartial").textContent = String(partial);
+      document.getElementById("kpiAmbig").textContent = `${ambigGroups} ambiguous group${ambigGroups === 1 ? "" : "s"}`;
+      document.getElementById("kpiExc").textContent = String(exc);
+      document.getElementById("kpiAudit").textContent = `${state.auditLog.length} audit entries`;
+      document.getElementById("navExc").textContent = String(exc);
+      document.getElementById("navAudit").textContent = String(state.auditLog.length);
+    }
+
+    // ---------------------------------------------------------------
+    // Match / Unmatch report
+    // ---------------------------------------------------------------
+    function computeReport() {
+      const R = state.results;
+      const t = state.run && state.run.totals;
+      if (!t) return null;
+      const c100 = (v) => Math.round((v ?? 0) * 100);
+      const labels = [["EXACT", "Exact matches"], ["PARTIAL_REF", "Partial-reference matches"], ["TOLERANCE", "Tolerance matches"],
+        ["MISMATCH", "Mismatches (amount differs)"], ["UNMATCHED_A", "Unmatched in Dataset A"], ["UNMATCHED_B", "Unmatched in Dataset B"]];
+      const lines = labels.map(([cat, label]) => {
+        const rows = R.filter((r) => r.category === cat);
+        return { label, count: rows.length, a: rows.reduce((s, r) => s + c100(r.amtA), 0), b: rows.reduce((s, r) => s + c100(r.amtB), 0), d: rows.reduce((s, r) => s + c100(r.diff), 0) };
+      });
+      const groups = new Set(R.filter((r) => r.category === "AMBIGUOUS").map((r) => r.groupId)).size;
+      const matched = lines[0].count + lines[1].count + lines[2].count;
+      const variance = t.A.sumCmp - t.B.sumCmp;
+      const balancing = variance - lines.reduce((s, l) => s + l.d, 0);
+      const pct = (n, d) => (d ? `${((n / d) * 100).toFixed(1)}%` : "—");
+      const m = (c) => c / 100;
+      const rows = [
+        ["Overview", "Dataset A records", t.A.count, "", "", ""],
+        ["Overview", "Dataset B records", t.B.count, "", "", ""],
+        ["Overview", "Matched pairs", matched, "", "", ""],
+        ["Overview", "Match rate (A side / B side)", `${pct(matched, t.A.count)} / ${pct(matched, t.B.count)}`, "", "", ""],
+        ...lines.map((l) => ["By category", l.label, l.count, m(l.a), m(l.b), m(l.d)]),
+        ["By category", "Ambiguous groups (unresolved)", groups, "", "", m(balancing)],
+        ["Bridge", "Dataset totals (A / B)", "", m(t.A.sumRaw), m(t.B.sumRaw), ""],
+        ["Bridge", "Net variance (A − B), after sign setting", "", "", "", m(variance)]
+      ];
+      return { rows, balancing };
+    }
+
+    function renderReport(container) {
+      const rep = computeReport();
+      if (!rep) {
+        container.appendChild(el("div", "report-note", "Run the reconciliation first to see the report."));
+        return;
+      }
+      const tbl = el("table");
+      const hr = el("tr");
+      ["Section", "Item", "Records", "Amount A", "Amount B", "Difference"].forEach((x) => hr.appendChild(el("th", null, x)));
+      tbl.appendChild(el("thead")).appendChild(hr);
+      const tb = el("tbody");
+      for (const r of rep.rows) {
+        const tr = el("tr");
+        r.forEach((v, i) => tr.appendChild(el("td", i >= 2 ? "num" : null, typeof v === "number" ? (i >= 3 ? formatMoney(v) : String(v)) : String(v))));
+        tb.appendChild(tr);
+      }
+      tbl.appendChild(tb);
+      container.appendChild(tbl);
+      container.appendChild(el("div", "report-note", "Difference column follows the sign setting. The ambiguous-groups line is the balancing amount, so the bridge always ties to the net variance. Use Export Excel report for separate Matched, Unmatched A, Unmatched B and Exceptions sheets."));
+    }
+
+    // ---------------------------------------------------------------
+    // Excel (.xlsx) writer: self-contained, stored zip, no libraries
+    // ---------------------------------------------------------------
+    const CRC_T = (() => {
+      const t = new Uint32Array(256);
+      for (let n = 0; n < 256; n++) {
+        let c = n;
+        for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+        t[n] = c >>> 0;
+      }
+      return t;
+    })();
+    function crc32(b) {
+      let c = 0xffffffff;
+      for (let i = 0; i < b.length; i++) c = CRC_T[(c ^ b[i]) & 255] ^ (c >>> 8);
+      return (c ^ 0xffffffff) >>> 0;
+    }
+    function zipStore(files) {
+      const enc = new TextEncoder();
+      const u16 = (v) => [v & 255, (v >>> 8) & 255];
+      const u32 = (v) => [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255];
+      const parts = [];
+      const central = [];
+      let off = 0;
+      for (const f of files) {
+        const name = enc.encode(f.name);
+        const data = enc.encode(f.text);
+        const crc = crc32(data);
+        const lh = new Uint8Array([0x50, 0x4b, 3, 4, ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(crc), ...u32(data.length), ...u32(data.length), ...u16(name.length), ...u16(0)]);
+        central.push(new Uint8Array([0x50, 0x4b, 1, 2, ...u16(20), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(crc), ...u32(data.length), ...u32(data.length), ...u16(name.length), ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(off), ...name]));
+        parts.push(lh, name, data);
+        off += lh.length + name.length + data.length;
+      }
+      const cdSize = central.reduce((s, c) => s + c.length, 0);
+      const end = new Uint8Array([0x50, 0x4b, 5, 6, ...u16(0), ...u16(0), ...u16(files.length), ...u16(files.length), ...u32(cdSize), ...u32(off), ...u16(0)]);
+      return new Blob([...parts, ...central, end], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+    }
+    const xmlEsc = (s) => String(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    function colName(i) {
+      let s = "";
+      for (i++; i > 0; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + ((i - 1) % 26)) + s;
+      return s;
+    }
+    function sheetXml(sh) {
+      const cell = (v, ci, ri, style) => {
+        if (v === null || v === undefined || v === "") return "";
+        const ref = colName(ci) + (ri + 1);
+        const s = style ? ` s="${style}"` : "";
+        if (typeof v === "number" && Number.isFinite(v)) return `<c r="${ref}"${s}><v>${v}</v></c>`;
+        return `<c r="${ref}"${s} t="inlineStr"><is><t xml:space="preserve">${xmlEsc(v)}</t></is></c>`;
+      };
+      const all = [sh.headers, ...sh.rows];
+      const widths = sh.headers.map((hd, ci) => Math.min(50, Math.max(10, ...all.slice(0, 200).map((r) => String(r[ci] ?? "").length)) + 2));
+      const money = new Set(sh.money || []);
+      const rowsXml = all.map((r, ri) => `<row r="${ri + 1}">${r.map((v, ci) => cell(v, ci, ri, ri === 0 ? 1 : money.has(ci) ? 2 : 0)).join("")}</row>`).join("");
+      return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join("")}</cols><sheetData>${rowsXml}</sheetData></worksheet>`;
+    }
+    function buildXlsx(sheets) {
+      const NS = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+      const R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+      const hdr = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+      const files = [
+        { name: "[Content_Types].xml", text: `${hdr}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((s, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("")}</Types>` },
+        { name: "_rels/.rels", text: `${hdr}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="xl/workbook.xml"/></Relationships>` },
+        { name: "xl/workbook.xml", text: `${hdr}<workbook xmlns="${NS}" xmlns:r="${R}"><sheets>${sheets.map((s, i) => `<sheet name="${xmlEsc(s.name.replace(/[\\/?*[\]:]/g, " ").slice(0, 31))}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join("")}</sheets></workbook>` },
+        { name: "xl/_rels/workbook.xml.rels", text: `${hdr}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((s, i) => `<Relationship Id="rId${i + 1}" Type="${R}/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join("")}<Relationship Id="rId${sheets.length + 1}" Type="${R}/styles" Target="styles.xml"/></Relationships>` },
+        { name: "xl/styles.xml", text: `${hdr}<styleSheet xmlns="${NS}"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="4" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs></styleSheet>` },
+        ...sheets.map((s, i) => ({ name: `xl/worksheets/sheet${i + 1}.xml`, text: sheetXml(s) }))
+      ];
+      return zipStore(files);
+    }
+    const RES_HEADERS = ["ID", "Category", "Group", "Score", "Row A", "Row B", "Ref A", "Ref B", "Amount A", "Amount B", "Difference", "Date A", "Date B", "Tag", "Note", "Reason"];
+    const resRow = (r) => [r.id, r.category, r.groupId, r.score, r.rowA, r.rowB, r.refA, r.refB, r.amtA, r.amtB, r.diff, r.dateA, r.dateB, r.tag, r.note, r.reason];
+    function exportExcel() {
+      const rep = computeReport();
+      if (!rep) { alert("Run the reconciliation first."); return; }
+      const pick = (cats) => state.results.filter((r) => cats.includes(r.category)).map(resRow);
+      const mk = (name, cats) => ({ name, headers: RES_HEADERS, rows: pick(cats), money: [8, 9, 10] });
+      const blob = buildXlsx([
+        { name: "Summary", headers: ["Section", "Item", "Records", "Amount A", "Amount B", "Difference"], rows: rep.rows, money: [3, 4, 5] },
+        mk("Matched", ["EXACT", "PARTIAL_REF", "TOLERANCE"]),
+        mk("Unmatched A", ["UNMATCHED_A"]),
+        mk("Unmatched B", ["UNMATCHED_B"]),
+        mk("Exceptions", ["MISMATCH", "AMBIGUOUS"]),
+        { name: "Audit Log", headers: ["Timestamp", "Operator", "Action", "Record", "Tag", "Note"], rows: state.auditLog.map((e) => [e.timestamp, e.operator, e.action, e.recordId, e.statusTag, e.note]) }
+      ]);
+      addAudit("EXPORT_XLSX", "XLSX", "EXPORTED", `${state.results.length} rows exported`);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "reconciliation_report.xlsx";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    // ---------------------------------------------------------------
+    // Excel (.xlsx) reader: first sheet only, converted to delimited text
+    // ---------------------------------------------------------------
+    async function inflateRaw(bytes) {
+      if (typeof DecompressionStream === "undefined") throw new Error("NO_DECOMP");
+      const s = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+      return new Uint8Array(await new Response(s).arrayBuffer());
+    }
+    async function unzipXlsx(buf) {
+      const v = new DataView(buf);
+      const u8 = new Uint8Array(buf);
+      const dec = new TextDecoder();
+      let e = -1;
+      for (let i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 65557); i--) {
+        if (v.getUint32(i, true) === 0x06054b50) { e = i; break; }
+      }
+      if (e < 0) throw new Error("BAD_ZIP");
+      const n = v.getUint16(e + 10, true);
+      let p = v.getUint32(e + 16, true);
+      const out = {};
+      for (let k = 0; k < n; k++) {
+        const method = v.getUint16(p + 10, true), csz = v.getUint32(p + 20, true), nl = v.getUint16(p + 28, true);
+        const xl = v.getUint16(p + 30, true), cl = v.getUint16(p + 32, true), lo = v.getUint32(p + 42, true);
+        const name = dec.decode(u8.subarray(p + 46, p + 46 + nl));
+        p += 46 + nl + xl + cl;
+        if (!/^xl\/(workbook\.xml|_rels\/workbook\.xml\.rels|sharedStrings\.xml|styles\.xml|worksheets\/[^/]+\.xml)$/.test(name)) continue;
+        const ds = lo + 30 + v.getUint16(lo + 26, true) + v.getUint16(lo + 28, true);
+        const raw = u8.subarray(ds, ds + csz);
+        out[name] = dec.decode(method === 0 ? raw : await inflateRaw(raw));
+      }
+      return out;
+    }
+    async function readXlsxToText(file) {
+      if (file.size > 25 * 1024 * 1024) throw new Error("TOO_BIG");
+      const z = await unzipXlsx(await file.arrayBuffer());
+      const dom = (s) => new DOMParser().parseFromString(s, "application/xml");
+      let path = "";
+      if (z["xl/workbook.xml"] && z["xl/_rels/workbook.xml.rels"]) {
+        const sh = dom(z["xl/workbook.xml"]).getElementsByTagName("sheet")[0];
+        const rid = sh && (sh.getAttribute("r:id") || sh.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id"));
+        const rel = Array.from(dom(z["xl/_rels/workbook.xml.rels"]).getElementsByTagName("Relationship")).find((r) => r.getAttribute("Id") === rid);
+        if (rel) { const t = rel.getAttribute("Target"); path = t.startsWith("/") ? t.slice(1) : "xl/" + t.replace(/^\.\//, ""); }
+      }
+      if (!z[path]) path = Object.keys(z).filter((k) => k.startsWith("xl/worksheets/")).sort()[0];
+      if (!path) throw new Error("NO_SHEET");
+      const ss = z["xl/sharedStrings.xml"]
+        ? Array.from(dom(z["xl/sharedStrings.xml"]).getElementsByTagName("si")).map((si) => Array.from(si.getElementsByTagName("t")).map((t) => t.textContent).join(""))
+        : [];
+      const dateXf = new Set();
+      if (z["xl/styles.xml"]) {
+        const sd = dom(z["xl/styles.xml"]);
+        const custom = {};
+        Array.from(sd.getElementsByTagName("numFmt")).forEach((x) => { custom[x.getAttribute("numFmtId")] = x.getAttribute("formatCode"); });
+        const xfs = sd.getElementsByTagName("cellXfs")[0];
+        if (xfs) Array.from(xfs.getElementsByTagName("xf")).forEach((xf, i) => {
+          const id = Number(xf.getAttribute("numFmtId"));
+          const code = custom[id];
+          const isDate = code ? /[ymdhs]/i.test(code.replace(/"[^"]*"|\[[^\]]*\]|\\./g, "")) : (id >= 14 && id <= 22) || (id >= 27 && id <= 36) || (id >= 45 && id <= 47) || (id >= 50 && id <= 58);
+          if (isDate) dateXf.add(i);
+        });
+      }
+      const grid = [];
+      Array.from(dom(z[path]).getElementsByTagName("c")).forEach((c) => {
+        const m = /^([A-Z]+)(\d+)$/.exec(c.getAttribute("r") || "");
+        if (!m) return;
+        const ci = m[1].split("").reduce((a, ch) => a * 26 + ch.charCodeAt(0) - 64, 0) - 1;
+        const ri = Number(m[2]) - 1;
+        const t = c.getAttribute("t");
+        const vEl = c.getElementsByTagName("v")[0];
+        let val = "";
+        if (t === "inlineStr") val = Array.from(c.getElementsByTagName("t")).map((x) => x.textContent).join("");
+        else if (vEl) {
+          const raw = vEl.textContent;
+          if (t === "s") val = ss[Number(raw)] ?? "";
+          else if (t === "b") val = raw === "1" ? "TRUE" : "FALSE";
+          else if (t === "str" || t === "e") val = raw;
+          else {
+            val = /e/i.test(raw) ? Number(raw).toLocaleString("en-US", { useGrouping: false, maximumFractionDigits: 6 }) : raw;
+            if (dateXf.has(Number(c.getAttribute("s") || 0))) {
+              const d = new Date(Date.UTC(1899, 11, 30) + Math.floor(Number(raw)) * 86400000);
+              if (!Number.isNaN(d.getTime())) val = d.toISOString().slice(0, 10);
+            }
+          }
+        }
+        (grid[ri] = grid[ri] || [])[ci] = val;
+      });
+      const rows = grid.filter((r) => r && r.some((x) => x !== undefined && x !== ""));
+      if (!rows.length) throw new Error("EMPTY");
+      const width = Math.max(...rows.map((r) => r.length));
+      return rows.map((r) => Array.from({ length: width }, (_, i) => `"${String(r[i] ?? "").replace(/"/g, '""')}"`).join("\t")).join("\n");
+    }
+
+    function renderAudit(container, q) {
+      const rows = state.auditLog.filter((e) => {
+        if (!q) return true;
+        return `${e.timestamp} ${e.operator} ${e.action} ${e.recordId} ${e.statusTag} ${e.note}`.toLowerCase().includes(q);
+      });
+      const tbl = el("table");
+      const thead = el("thead");
+      const hr = el("tr");
+      ["Timestamp (UTC)", "Operator", "Action", "Record", "Tag", "Note"].forEach((h) => hr.appendChild(el("th", null, h)));
+      thead.appendChild(hr);
+      tbl.appendChild(thead);
+      const tbody = el("tbody");
+      for (const item of rows) {
+        const tr = el("tr");
+        [item.timestamp, item.operator, item.action, item.recordId, item.statusTag, item.note].forEach((val, idx) => {
+          tr.appendChild(el("td", idx === 0 || idx === 3 ? "mono" : null, val));
+        });
+        tbody.appendChild(tr);
+      }
+      tbl.appendChild(tbody);
+      container.appendChild(tbl);
+    }
+
+    function renderView() {
+      const container = document.getElementById("resultsContainer");
+      const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
+      container.innerHTML = "";
+
+      if (state.activeTab === "AUDIT") {
+        renderAudit(container, q);
+        return;
+      }
+      if (state.activeTab === "REPORT") {
+        document.getElementById("pageInfo").textContent = "";
+        renderReport(container);
+        return;
+      }
+
+      const filtered = state.results.filter((r) => {
+        if (state.activeTab !== "ALL" && r.category !== state.activeTab) return false;
+        if (!q) return true;
+        return `${r.id} ${r.category} ${r.groupId} ${r.refA} ${r.refB} ${r.amtA} ${r.amtB} ${r.tokens} ${r.reason} ${r.tag} ${r.note}`
+          .toLowerCase()
+          .includes(q);
+      });
+
+      const tbl = el("table");
+      const thead = el("thead");
+      const hr = el("tr");
+      ["Status", "Score", "Source Rows", "Ref A / Ref B", "Amt A / Amt B (Δ)", "Date A / B", "Match Reason & Tokens", "Exception Tag & Note"].forEach((h) =>
+        hr.appendChild(el("th", null, h))
+      );
+      thead.appendChild(hr);
+      tbl.appendChild(thead);
+
+      const tbody = el("tbody");
+      const refKey = (r) => String(r.refA !== "—" ? r.refA : r.refB);
+      const sorters = {
+        score_desc: (x, y) => y.score - x.score,
+        score_asc: (x, y) => x.score - y.score,
+        diff_desc: (x, y) => Math.abs(y.diff ?? 0) - Math.abs(x.diff ?? 0),
+        ref: (x, y) => refKey(x).localeCompare(refKey(y))
+      };
+      const sorter = sorters[document.getElementById("sortBy").value];
+      if (sorter) filtered.sort(sorter);
+      const size = Number(document.getElementById("pageSize").value) || 100;
+      const pages = Math.max(1, Math.ceil(filtered.length / size));
+      state.page = Math.min(Math.max(1, state.page || 1), pages);
+      const visible = filtered.slice((state.page - 1) * size, state.page * size);
+      document.getElementById("pageInfo").textContent = `${filtered.length} rows · page ${state.page}/${pages}`;
+      for (const row of visible) {
+        const tr = el("tr");
+
+        const tdCat = el("td");
+        tdCat.appendChild(el("span", `pill p-${row.category}`, row.category));
+        const idDiv = el("div", "mono hint", row.groupId ? `${row.id} · ${row.groupId}` : row.id);
+        idDiv.style.marginTop = "4px";
+        tdCat.appendChild(idDiv);
+        tr.appendChild(tdCat);
+
+        tr.appendChild(el("td", "mono", row.score ? `${row.score}%` : "—"));
+
+        const tdRows = el("td", "mono");
+        tdRows.append(el("div", null, `A: ${row.rowA ?? "—"}`), el("div", null, `B: ${row.rowB ?? "—"}`));
+        tr.appendChild(tdRows);
+
+        const tdRef = el("td");
+        tdRef.append(el("div", "mono", `A: ${row.refA}`), el("div", "mono", `B: ${row.refB}`));
+        tr.appendChild(tdRef);
+
+        const tdAmt = el("td", "mono");
+        tdAmt.append(
+          el("div", null, `A: ${formatMoney(row.amtA)}`),
+          el("div", null, `B: ${formatMoney(row.amtB)}`),
+          el("div", "hint", `Δ: ${formatMoney(row.diff)}`)
+        );
+        tr.appendChild(tdAmt);
+
+        const tdDate = el("td", "mono");
+        tdDate.append(el("div", null, `A: ${row.dateA || "—"}`), el("div", null, `B: ${row.dateB || "—"}`));
+        tr.appendChild(tdDate);
+
+        const tdReason = el("td");
+        tdReason.append(el("div", "reason", row.reason), el("div", "tokens", row.tokens ? `Tokens: ${row.tokens}` : ""));
+        tr.appendChild(tdReason);
+
+        const tdAct = el("td");
+        const sel = el("select");
+        ["", "OPEN", "INVESTIGATING", "TIMING_DIFF", "APPROVED_VAR", "RESOLVED"].forEach((optVal) => {
+          const o = el("option", null, optVal || "(No Tag)");
+          o.value = optVal;
+          if (row.tag === optVal) o.selected = true;
+          sel.appendChild(o);
+        });
+        const noteInp = el("input");
+        noteInp.type = "text";
+        noteInp.placeholder = "Audit note...";
+        noteInp.value = row.note || "";
+        noteInp.style.width = "160px";
+        noteInp.style.marginLeft = "6px";
+        const saveBtn = el("button", null, "Log");
+        saveBtn.type = "button";
+        saveBtn.style.marginLeft = "4px";
+        saveBtn.addEventListener("click", () => {
+          row.tag = sel.value;
+          row.note = noteInp.value.trim();
+          state.tagMemory.set(row.id, { tag: row.tag, note: row.note });
+          addAudit("TAG_EXCEPTION", row.id, row.tag, row.note || "Updated tag");
+          renderView();
+        });
+        tdAct.append(sel, noteInp, saveBtn);
+        tr.appendChild(tdAct);
+
+        tbody.appendChild(tr);
+      }
+      tbl.appendChild(tbody);
+      container.appendChild(tbl);
+    }
+
+    // ---------------------------------------------------------------
+    // Sample data, wipe, wiring
+    // ---------------------------------------------------------------
+    function loadSampleData() {
+      const sampleA = [
+        "ref,amount,date",
+        "TXN-20261215-884910-DR,1250.00,2026-12-15",
+        "INV_00077219,430.50,2026-12-14",
+        "PAY/BATCH99/55102,980.00,2026-12-15",
+        "REF#441100-A,610.00,2026-12-14",
+        "REF#441100-B,610.00,2026-12-14",
+        "GL-901234,2500.00,2026-12-15",
+        "GL-909999,175.00,2026-12-15",
+        "INV-100200,300.00,2026-12-15",
+        "RFD50011,-75.00,2026-12-16"
+      ].join("\n");
+
+      const sampleB = [
+        "reference,amount,posting_date",
+        "884910,1250.00,2026-12-15",
+        "SETTLED-77219,430.52,2026-12-16",
+        "55102,980.00,2026-12-18",
+        "STMT-441100,610.00,2026-12-14",
+        "GL-901234,2150.00,2026-12-15",
+        "STMT-888111,320.00,2026-12-15",
+        "INV-100200,300.00,2026-12-15",
+        "50011,-75.00,2026-12-16"
+      ].join("\n");
+
+      document.getElementById("rawA").value = sampleA;
+      document.getElementById("rawB").value = sampleB;
+      syncDataset("A", sampleA);
+      syncDataset("B", sampleB);
+      runReconciliation();
+    }
+
+    function wipeSession() {
+      state.headersA = [];
+      state.rowsA = [];
+      state.headersB = [];
+      state.rowsB = [];
+      state.results = [];
+      state.auditLog = [];
+      state.tagMemory = new Map();
+      state.run = null;
+      state.live = { A: { ...EMPTY_TOTALS }, B: { ...EMPTY_TOTALS } };
+      ["rawA", "rawB", "fileA", "fileB"].forEach((id) => {
+        document.getElementById(id).value = "";
+      });
+      ["colRefA", "colAmtA", "colDateA", "colRefB", "colAmtB", "colDateB"].forEach((id) => {
+        const s = document.getElementById(id);
+        s.innerHTML = "";
+        s.dataset.populated = "0";
+      });
+      document.getElementById("resultsContainer").innerHTML = "";
+      setStatus("Session wiped from memory.", false);
+      updateKpis();
+    }
+
+    function readFileInto(fileInputId, textareaId, side) {
+      document.getElementById(fileInputId).addEventListener("change", (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        (/\.xlsx$/i.test(file.name) ? readXlsxToText(file) : file.text())
+          .then((txt) => {
+            document.getElementById(textareaId).value = txt;
+            syncDataset(side, txt);
+          })
+          .catch((err) => setStatus(`Could not read ${file.name}: ${err.message === "NO_DECOMP" ? "this browser cannot open .xlsx files, save as CSV instead" : err.message === "TOO_BIG" ? "file is over 25 MB" : "only .xlsx (not old .xls) with data on the first sheet is supported"}.`, true));
+      });
+    }
+
+    function debounce(fn, ms) {
+      let t;
+      return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); };
+    }
+    const syncADeb = debounce((v) => syncDataset("A", v), 250);
+    const syncBDeb = debounce((v) => syncDataset("B", v), 250);
+    document.getElementById("rawA").addEventListener("input", (e) => syncADeb(e.target.value));
+    document.getElementById("rawB").addEventListener("input", (e) => syncBDeb(e.target.value));
+    readFileInto("fileA", "rawA", "A");
+    readFileInto("fileB", "rawB", "B");
+
+    ["colRefA", "colAmtA", "colDateA", "colRefB", "colAmtB", "colDateB", "signMode"].forEach((id) => {
+      document.getElementById(id).addEventListener("change", () => {
+        refreshLiveTotals();
+        markDirty();
+      });
+    });
+    ["minTokenLen", "amtTolerance", "dateWindowDays", "autoMatchThreshold", "ambiguityGap", "requireAmountCorroboration"].forEach((id) => {
+      document.getElementById(id).addEventListener("change", markDirty);
+    });
+
+    document.getElementById("loadDemoBtn").addEventListener("click", loadSampleData);
+    document.getElementById("runBtn").addEventListener("click", runReconciliation);
+    document.getElementById("wipeBtn").addEventListener("click", wipeSession);
+    document.getElementById("searchInput").addEventListener("input", () => { state.page = 1; renderView(); });
+
+    document.getElementById("tabs").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-tab]");
+      if (!btn) return;
+      state.activeTab = btn.dataset.tab;
+      state.page = 1;
+      document.querySelectorAll("#tabs .tab").forEach((t) => t.classList.toggle("active", t === btn));
+      renderView();
+    });
+
+    document.getElementById("exportXlsxBtn").addEventListener("click", exportExcel);
+    document.getElementById("exportResultsBtn").addEventListener("click", () => {
+      if (!state.results.length) {
+        alert("No reconciliation results to export.");
+        return;
+      }
+      addAudit("EXPORT_RESULTS", "CSV", "EXPORTED", `${state.results.length} rows exported`);
+      downloadCsv(
+        "reconciliation_results.csv",
+        ["id", "category", "groupId", "score", "rowA", "rowB", "refA", "refB", "amtA", "amtB", "diff", "dateA", "dateB", "tag", "note", "reason"],
+        state.results,
+        ["amtA", "amtB", "diff"]
+      );
+    });
+
+    document.getElementById("exportAuditBtn").addEventListener("click", () => {
+      if (!state.auditLog.length) {
+        alert("No audit log entries to export.");
+        return;
+      }
+      downloadCsv(
+        "reconciliation_audit_log.csv",
+        ["timestamp", "operator", "action", "recordId", "statusTag", "note"],
+        state.auditLog
+      );
+    });
+
+    // Web app: offline cache + install prompt (service workers need HTTPS or localhost)
+    if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+      window.addEventListener("load", () => { navigator.serviceWorker.register("sw.js").catch(() => {}); });
+    }
+    let installEvt = null;
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      installEvt = e;
+      document.getElementById("installBtn").hidden = false;
+    });
+    window.addEventListener("appinstalled", () => { document.getElementById("installBtn").hidden = true; });
+    document.getElementById("installBtn").addEventListener("click", async () => {
+      if (!installEvt) return;
+      installEvt.prompt();
+      await installEvt.userChoice;
+      installEvt = null;
+      document.getElementById("installBtn").hidden = true;
+    });
+
+    document.getElementById("navRun").addEventListener("click", runReconciliation);
+    document.getElementById("sideNav").addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-go]");
+      if (!b) return;
+      const go = b.dataset.go;
+      if (go === "AUDIT") document.querySelector('#tabs [data-tab="AUDIT"]').click();
+      const target = document.getElementById(go === "AUDIT" ? "sec-results" : go);
+      if (target && target.scrollIntoView) target.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    ["sortBy", "pageSize"].forEach((id) =>
+      document.getElementById(id).addEventListener("change", () => { state.page = 1; renderView(); })
+    );
+    document.getElementById("prevPage").addEventListener("click", () => { state.page = (state.page || 1) - 1; renderView(); });
+    document.getElementById("nextPage").addEventListener("click", () => { state.page = (state.page || 1) + 1; renderView(); });
+    document.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+        e.preventDefault();
+        runReconciliation();
+      }
+    });
+
+    // Settings (never data) are remembered on this device.
+    const PREF_IDS = ["minTokenLen", "amtTolerance", "dateWindowDays", "autoMatchThreshold", "ambiguityGap", "requireAmountCorroboration", "signMode", "operatorInput", "pageSize", "sortBy"];
+    function savePrefs() {
+      try {
+        const o = {};
+        PREF_IDS.forEach((id) => { o[id] = document.getElementById(id).value; });
+        localStorage.setItem("recon.prefs.v1", JSON.stringify(o));
+      } catch (e) { /* storage unavailable: ignore */ }
+    }
+    function loadPrefs() {
+      try {
+        const o = JSON.parse(localStorage.getItem("recon.prefs.v1") || "{}");
+        PREF_IDS.forEach((id) => {
+          const node = document.getElementById(id);
+          const old = node.value;
+          if (typeof o[id] === "string") node.value = o[id];
+          if (node.tagName === "SELECT" && node.value !== o[id]) node.value = old;
+        });
+      } catch (e) { /* ignore */ }
+    }
+    loadPrefs();
+    PREF_IDS.forEach((id) => document.getElementById(id).addEventListener("change", savePrefs));
+
+    // ---------------------------------------------------------------
+    // Sign-in gate. Only a salted PBKDF2 hash is stored here, never the password.
+    // This is a casual barrier: whoever holds this file can still read and edit it.
+    // ---------------------------------------------------------------
+    const AUTH = { iterations: 210000, salt: "bd2e43ad7e7004ef3fe2c9e729840554", hash: "07f32b018498895dd8f6b871aa904c7f207a483e815553cd5b072ea33ba6da7c", recSalt: "4635736b8d6ff95fe3decb22bb4f18b9", recHash: "c9df57186b5fd721f85b9583a2f5b71e9453de6f02934609cd2966c91984d593" };
+    const toBytes = (hex) => new Uint8Array(hex.match(/../g).map((b) => parseInt(b, 16)));
+    const toHex = (buf) => Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, "0")).join("");
+
+    function activeAuth() {
+      try {
+        const o = JSON.parse(localStorage.getItem("recon.cred.v1") || "null");
+        if (o && o.salt && o.hash && o.iterations) return o;
+      } catch (e) { /* ignore */ }
+      return AUTH;
+    }
+    async function derive(secret, saltHex, iter) {
+      if (!(typeof crypto !== "undefined" && crypto.subtle)) throw new Error("NO_CRYPTO");
+      const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), "PBKDF2", false, ["deriveBits"]);
+      return toHex(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: toBytes(saltHex), iterations: iter }, key, 256));
+    }
+    function safeEq(a, b) {
+      let d = a.length ^ b.length;
+      for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ (b.charCodeAt(i) || 0);
+      return d === 0;
+    }
+    const credSecret = (u, p) => u.trim().toLowerCase() + "\u0000" + p.trim();
+    async function verifyLogin(user, pass) {
+      const a = activeAuth();
+      return safeEq(await derive(credSecret(user, pass), a.salt, a.iterations), a.hash);
+    }
+    async function verifyRecovery(code) {
+      return safeEq(await derive(code.toUpperCase().replace(/[^A-Z0-9]/g, ""), AUTH.recSalt, AUTH.iterations), AUTH.recHash);
+    }
+    async function saveCredentials(user, pass) {
+      const salt = toHex(crypto.getRandomValues(new Uint8Array(16)));
+      const hash = await derive(credSecret(user, pass), salt, AUTH.iterations);
+      localStorage.setItem("recon.cred.v1", JSON.stringify({ salt, hash, iterations: AUTH.iterations }));
+    }
+
+    let appStarted = false;
+    function startApp() {
+      document.body.classList.remove("locked");
+      if (appStarted) return;
+      appStarted = true;
+      loadSampleData();
+    }
+
+    let failedLogins = 0;
+    async function attemptLogin() {
+      const btn = document.getElementById("loginBtn");
+      const msg = document.getElementById("loginMsg");
+      btn.disabled = true;
+      msg.textContent = "Checking...";
+      try {
+        const ok = await verifyLogin(document.getElementById("loginUser").value, document.getElementById("loginPass").value);
+        if (ok) {
+          try { sessionStorage.setItem("recon.auth.v1", "1"); } catch (e) { /* ignore */ }
+          document.getElementById("loginPass").value = "";
+          msg.textContent = "";
+          btn.disabled = false;
+          startApp();
+          return;
+        }
+        failedLogins++;
+        const wait = Math.min(60, 2 ** failedLogins);
+        let left = wait;
+        msg.textContent = `Incorrect username or password. Try again in ${left}s.`;
+        const timer = setInterval(() => {
+          left--;
+          if (left <= 0) {
+            clearInterval(timer);
+            btn.disabled = false;
+            msg.textContent = "";
+          } else {
+            msg.textContent = `Incorrect username or password. Try again in ${left}s.`;
+          }
+        }, 1000);
+      } catch (err) {
+        btn.disabled = false;
+        msg.textContent = err.message === "NO_CRYPTO"
+          ? "Sign-in needs a secure connection (HTTPS) or a locally opened file."
+          : "Sign-in failed. Reload the page and try again.";
+      }
+    }
+
+    document.getElementById("togglePass").addEventListener("click", () => {
+      const f = document.getElementById("loginPass");
+      const show = f.type === "password";
+      f.type = show ? "text" : "password";
+      document.getElementById("togglePass").textContent = show ? "Hide" : "Show";
+    });
+    document.getElementById("pastePass").addEventListener("click", async () => {
+      const msg = document.getElementById("loginMsg");
+      try {
+        const t = await navigator.clipboard.readText();
+        document.getElementById("loginPass").value = t.trim();
+        msg.textContent = "";
+      } catch (e) {
+        msg.textContent = "Your browser blocked clipboard access. Press Ctrl+V (or long-press) in the password box instead.";
+      }
+    });
+
+    let rsMode = "reset";
+    const $ = (id) => document.getElementById(id);
+    function openReset(mode) {
+      rsMode = mode;
+      $("resetTitle").textContent = mode === "reset" ? "Reset password" : "Change password";
+      $("rowReset").hidden = mode !== "reset";
+      $("rowChange").hidden = mode !== "change";
+      ["rsCode", "rsUser", "rsOld", "rsNewUser", "rsNew", "rsNew2"].forEach((id) => { $(id).value = ""; });
+      $("rsMsg").textContent = "";
+      $("resetGate").classList.add("open");
+    }
+    async function saveReset() {
+      const msg = $("rsMsg");
+      const nu = $("rsNewUser").value.trim();
+      const np = $("rsNew").value.trim();
+      if (nu.length < 3) { msg.textContent = "New username must be at least 3 characters."; return; }
+      if (np.length < 10) { msg.textContent = "New password must be at least 10 characters."; return; }
+      if (np !== $("rsNew2").value.trim()) { msg.textContent = "The two new passwords do not match."; return; }
+      $("rsSave").disabled = true;
+      try {
+        const ok = rsMode === "reset" ? await verifyRecovery($("rsCode").value) : await verifyLogin($("rsUser").value, $("rsOld").value);
+        if (!ok) {
+          await new Promise((r) => setTimeout(r, 1500));
+          msg.textContent = rsMode === "reset" ? "Recovery code is incorrect." : "Current username or password is incorrect.";
+          return;
+        }
+        await saveCredentials(nu, np);
+        $("resetGate").classList.remove("open");
+        if (rsMode === "reset") $("loginMsg").textContent = "Password reset on this device. Sign in with your new login.";
+        else setStatus("Password changed on this device.", false);
+      } catch (err) {
+        msg.textContent = err.message === "NO_CRYPTO" ? "Needs HTTPS or a locally opened file." : "Could not save (browser storage unavailable).";
+      } finally {
+        $("rsSave").disabled = false;
+      }
+    }
+    $("forgotBtn").addEventListener("click", () => openReset("reset"));
+    $("changePwBtn").addEventListener("click", () => openReset("change"));
+    $("rsCancel").addEventListener("click", () => $("resetGate").classList.remove("open"));
+    $("rsSave").addEventListener("click", saveReset);
+    document.querySelectorAll("[data-paste]").forEach((btn) =>
+      btn.addEventListener("click", async () => {
+        try {
+          $(btn.dataset.paste).value = (await navigator.clipboard.readText()).trim();
+          $("rsMsg").textContent = "";
+        } catch (e) {
+          $("rsMsg").textContent = "Your browser blocked clipboard access. Press Ctrl+V (or long-press) in the box instead.";
+        }
+      })
+    );
+    $("rsShow").addEventListener("click", () => {
+      const show = $("rsNew").type === "password";
+      ["rsOld", "rsNew", "rsNew2"].forEach((id) => { $(id).type = show ? "text" : "password"; });
+      $("rsShow").textContent = show ? "Hide passwords" : "Show passwords";
+    });
+
+    document.getElementById("loginBtn").addEventListener("click", attemptLogin);
+    document.getElementById("loginPass").addEventListener("keydown", (e) => { if (e.key === "Enter") attemptLogin(); });
+    document.getElementById("logoutBtn").addEventListener("click", () => {
+      try { sessionStorage.removeItem("recon.auth.v1"); } catch (e) { /* ignore */ }
+      location.reload();
+    });
+
+    let alreadySignedIn = false;
+    try { alreadySignedIn = sessionStorage.getItem("recon.auth.v1") === "1"; } catch (e) { /* ignore */ }
+    if (alreadySignedIn) startApp();
+  </script>
+</body>
+</html>
